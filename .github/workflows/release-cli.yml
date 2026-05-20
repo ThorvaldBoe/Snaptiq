@@ -4,6 +4,15 @@ on:
   push:
     tags:
       - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version in vMAJOR.MINOR.PATCH format"
+        required: true
+      ref:
+        description: "Branch or commit to release"
+        required: false
+        default: "main"
 
 permissions:
   contents: write
@@ -15,6 +24,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+          fetch-depth: 0
 
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@v4
@@ -25,8 +37,19 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $versionTag = "${{ github.ref_name }}"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $rawVersionTag = "${{ inputs.version }}"
+          }
+          else {
+            $rawVersionTag = "${{ github.ref_name }}"
+          }
+
+          $versionTag = $rawVersionTag.Trim()
           if (-not $versionTag.StartsWith("v")) {
+            $versionTag = "v$versionTag"
+          }
+
+          if ($versionTag -notmatch '^v\d+\.\d+\.\d+$') {
             throw "Expected a version tag in vMAJOR.MINOR.PATCH format."
           }
 
@@ -34,6 +57,22 @@ jobs:
 
           "version_tag=$versionTag" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Create release tag
+        if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $versionTag = "${{ steps.version.outputs.version_tag }}"
+          git fetch --tags
+
+          if (git rev-parse $versionTag 2>$null) {
+            throw "Tag $versionTag already exists."
+          }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag $versionTag
+          git push origin $versionTag
 
       - name: Build release artifacts
         shell: pwsh
