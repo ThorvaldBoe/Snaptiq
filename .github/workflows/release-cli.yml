@@ -1,0 +1,49 @@
+name: Release Snaptiq CLI
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release-cli:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Extract release version
+        id: version
+        shell: pwsh
+        run: |
+          $versionTag = "${{ github.ref_name }}"
+          if (-not $versionTag.StartsWith("v")) {
+            throw "Expected a version tag in vMAJOR.MINOR.PATCH format."
+          }
+
+          $version = $versionTag.Substring(1)
+
+          "version_tag=$versionTag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Build release artifacts
+        shell: pwsh
+        run: .\scripts\build-cli-release.ps1 -VersionTag "${{ steps.version.outputs.version_tag }}"
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.version_tag }}
+          name: Snaptiq CLI ${{ steps.version.outputs.version_tag }}
+          body_path: artifacts/releases/${{ steps.version.outputs.version_tag }}/release-notes.md
+          files: |
+            artifacts/releases/${{ steps.version.outputs.version_tag }}/*.zip

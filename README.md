@@ -46,6 +46,20 @@ npm run web:test
 npm run web:build
 ```
 
+## Snaptiq CLI
+
+Download the latest CLI release from GitHub Releases:
+
+https://github.com/ThorvaldBoe/Snaptiq/releases/latest
+
+The CLI is distributed as platform-specific ZIP files.
+
+After downloading, extract the ZIP and run:
+
+```bash
+snaptiq --help
+```
+
 ## Snaptiq Web
 
 The local web app remains a Vite client app:
