@@ -23,13 +23,13 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
           fetch-depth: 0
 
       - name: Set up .NET SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -58,7 +58,8 @@ jobs:
           "version_tag=$versionTag" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
 
-      - name: Create release tag
+      - name: Check whether tag exists
+        id: tag_check
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
@@ -66,13 +67,36 @@ jobs:
           git fetch --tags
 
           if (git rev-parse $versionTag 2>$null) {
-            throw "Tag $versionTag already exists."
+            "tag_exists=true" >> $env:GITHUB_OUTPUT
           }
+          else {
+            "tag_exists=false" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Create release tag
+        if: github.event_name == 'workflow_dispatch' && steps.tag_check.outputs.tag_exists != 'true'
+        shell: pwsh
+        run: |
+          $versionTag = "${{ steps.version.outputs.version_tag }}"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag $versionTag
           git push origin $versionTag
+
+      - name: Reuse existing release tag
+        if: github.event_name == 'workflow_dispatch' && steps.tag_check.outputs.tag_exists == 'true'
+        shell: pwsh
+        run: |
+          $versionTag = "${{ steps.version.outputs.version_tag }}"
+          Write-Host "Tag $versionTag already exists. Reusing it for this manual release run."
+
+      - name: Check out existing release tag
+        if: github.event_name == 'workflow_dispatch' && steps.tag_check.outputs.tag_exists == 'true'
+        shell: pwsh
+        run: |
+          $versionTag = "${{ steps.version.outputs.version_tag }}"
+          git checkout $versionTag
 
       - name: Build release artifacts
         shell: pwsh
