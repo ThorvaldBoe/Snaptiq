@@ -66,8 +66,8 @@ jobs:
           $versionTag = "${{ steps.version.outputs.version_tag }}"
           git fetch --tags
 
-          git rev-parse --verify --quiet "refs/tags/$versionTag" *> $null
-          if ($LASTEXITCODE -eq 0) {
+          $matchingTag = git tag -l $versionTag
+          if ($matchingTag -eq $versionTag) {
             "tag_exists=true" >> $env:GITHUB_OUTPUT
           }
           else {
