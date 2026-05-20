@@ -64,6 +64,131 @@ v0.1.0
 
 ---
 
+## Versioning Policy
+Use repository-level semantic versioning for Snaptiq releases.
+
+Snaptiq currently has one product family:
+
+```text
+Snaptiq
+├── Core
+├── CLI
+└── Web tool
+```
+
+Even though the CLI and web tool are delivered differently, they share the same purpose and core behavior. They should not be versioned independently yet.
+
+The Git tag is the source of truth for released versions.
+
+When a tag like `v0.1.0` is pushed:
+
+- Extract `0.1.0` from the tag.
+- Use `0.1.0` as the release version.
+- Use `0.1.0` for .NET publish version properties.
+- Use `0.1.0` in artifact filenames.
+- Use `v0.1.0` or `0.1.0` in the GitHub Release title.
+- Do not require manually editing project files for each release.
+
+Recommended version format:
+
+```text
+vMAJOR.MINOR.PATCH
+```
+
+Examples:
+
+```text
+v0.1.0
+v0.1.1
+v0.2.0
+v1.0.0
+```
+
+### Version Meaning
+
+Before `v1.0.0`, Snaptiq should be considered pre-stable. Breaking changes are acceptable, but they should still be documented in release notes.
+
+Use this practical interpretation:
+
+| Version change | Meaning | Example |
+|---|---|---|
+| Patch | Bug fix, documentation fix, packaging fix, small UI fix | `v0.1.0` → `v0.1.1` |
+| Minor | New feature or meaningful behavior improvement | `v0.1.1` → `v0.2.0` |
+| Major | Stable breaking change after `v1.0.0` | `v1.0.0` → `v2.0.0` |
+
+Examples:
+
+Patch release:
+
+```text
+v0.1.0 → v0.1.1
+```
+
+Suitable for:
+
+- Fixing CLI argument parsing
+- Fixing output filename handling
+- Fixing release packaging
+- Updating documentation
+
+Minor release:
+
+```text
+v0.1.1 → v0.2.0
+```
+
+Suitable for:
+
+- Adding batch processing
+- Adding new CLI options
+- Adding web full screen preview
+- Adding background color preview
+
+Major release:
+
+```text
+v1.0.0 → v2.0.0
+```
+
+Suitable for:
+
+- Breaking established CLI arguments after Snaptiq is stable
+- Breaking expected output behavior after Snaptiq is stable
+
+### First Stable Version
+Use `v1.0.0` only when the tool has a reasonably stable user-facing contract:
+
+- CLI arguments feel right.
+- Output behavior is trusted.
+- Web tool is stable.
+- Download/release process works.
+- README is clear.
+- It is acceptable for users to depend on the current behavior.
+
+Until then, stay in `0.x` versions.
+
+### .NET Version Stamping
+During automated release builds, the workflow should pass version properties derived from the Git tag to `dotnet publish`.
+
+Example for tag `v0.1.0`:
+
+```bash
+dotnet publish src/Snaptiq.Cli/Snaptiq.Cli.csproj \
+  -c Release \
+  -p:Version=0.1.0 \
+  -p:InformationalVersion=0.1.0
+```
+
+If runtime-specific publishing is used, these properties should be included in each publish command.
+
+Optional future improvement:
+
+- Add `Directory.Build.props` for shared default project metadata.
+
+However, the release workflow should not require manually changing `Directory.Build.props`, `.csproj`, or `package.json` for every release. The tag should remain the release source of truth.
+
+---
+
 ## Artifact Strategy
 Publish the CLI as platform-specific ZIP files.
 
@@ -95,6 +220,7 @@ Recommended approach:
 - Platform-specific runtime identifier
 - Self-contained binary
 - Single-file publish where practical
+- Version values derived from the Git tag
 
 Example command:
 
@@ -104,7 +230,9 @@ dotnet publish src/Snaptiq.Cli/Snaptiq.Cli.csproj \
   -r win-x64 \
   --self-contained true \
   /p:PublishSingleFile=true \
-  /p:PublishTrimmed=false
+  /p:PublishTrimmed=false \
+  /p:Version=0.1.0 \
+  /p:InformationalVersion=0.1.0
 ```
 
 Recommended runtime identifiers:
@@ -141,13 +269,14 @@ on:
 Workflow responsibilities:
 
 1. Check out repository.
-2. Install/setup the required .NET SDK.
-3. Restore dependencies.
-4. Run tests.
-5. Publish CLI for each target runtime.
-6. Package each publish output as a ZIP file.
-7. Create or update a GitHub Release for the tag.
-8. Upload ZIP artifacts to the GitHub Release.
+2. Extract version from the Git tag.
+3. Install/setup the required .NET SDK.
+4. Restore dependencies.
+5. Run tests.
+6. Publish CLI for each target runtime using the extracted version.
+7. Package each publish output as a ZIP file with the extracted version in the filename.
+8. Create or update a GitHub Release for the tag.
+9. Upload ZIP artifacts to the GitHub Release.
 
 ---
 
@@ -186,6 +315,7 @@ Each GitHub Release should include:
 - List of downloadable artifacts
 - Basic usage example
 - Notes about supported platforms
+- Notes about breaking changes if the release changes expected behavior
 
 Example release notes:
 
@@ -266,14 +396,15 @@ Manual steps:
 
 1. Ensure working tree is clean.
 2. Run build and tests locally.
-3. Publish CLI for desired runtime(s).
-4. ZIP publish output.
-5. Create a Git tag, e.g. `v0.1.0`.
-6. Push the tag.
-7. Create a GitHub Release from the tag.
-8. Upload ZIP artifact(s).
-9. Update README if needed.
-10. Point ArtsyVista download button to `https://github.com/ThorvaldBoe/Snaptiq/releases/latest`.
+3. Decide the next version using the versioning policy.
+4. Publish CLI for desired runtime(s), passing the selected version to .NET publish if practical.
+5. ZIP publish output using the selected version in the filename.
+6. Create a Git tag, e.g. `v0.1.0`.
+7. Push the tag.
+8. Create a GitHub Release from the tag.
+9. Upload ZIP artifact(s).
+10. Update README if needed.
+11. Point ArtsyVista download button to `https://github.com/ThorvaldBoe/Snaptiq/releases/latest`.
 
 ---
 
@@ -287,11 +418,28 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The workflow should then build, package, and publish the release automatically.
+The workflow should then:
+
+1. Extract `0.1.0` from `v0.1.0`.
+2. Build and test the solution.
+3. Publish the CLI using version `0.1.0`.
+4. Name artifacts with `v0.1.0` or `0.1.0` consistently.
+5. Create the GitHub Release.
+6. Upload artifacts.
 
 ---
 
 ## Acceptance Criteria
+
+### Versioning
+
+- Git tags are the source of truth for released versions.
+- Workflow supports semantic version tags like `v0.1.0`.
+- Workflow extracts `0.1.0` from `v0.1.0`.
+- Extracted version is passed to `dotnet publish` as `Version` and `InformationalVersion`.
+- Release artifacts include the release version in their filenames.
+- Release titles include the release version.
+- Releasing a new version does not require manually editing `.csproj`, `Directory.Build.props`, or `package.json`.
 
 ### Release Workflow
 
@@ -334,6 +482,7 @@ snaptiq-cli-win-x64-v0.1.0.zip
 ## Non-Goals
 This specification does not require:
 
+- Independent versioning for Core, CLI, and Web
 - Publishing to NuGet
 - Publishing to npm
 - Publishing to Homebrew
@@ -367,6 +516,9 @@ Codex should:
 3. Avoid changing CLI behavior unless required for publish compatibility.
 4. Prefer a simple working release workflow over an over-engineered one.
 5. Keep release automation isolated from the web embed deployment process.
+6. Extract release version from the Git tag.
+7. Pass the extracted version into .NET publish properties.
+8. Avoid requiring manual version edits for every release.
 
 If GitHub Actions cannot publish releases due to permission configuration, Codex should document the required repository setting:
 
