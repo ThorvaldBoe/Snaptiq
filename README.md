@@ -64,7 +64,7 @@ The CLI is distributed as platform-specific ZIP files.
 After downloading, extract the ZIP and run:
 
 ```bash
-snaptiq --help
+snaptiq
 ```
 
 ## Snaptiq Web
