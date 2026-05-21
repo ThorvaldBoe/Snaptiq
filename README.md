@@ -6,7 +6,22 @@ Many print-on-demand pipelines treat semi-transparent PNG pixels inconsistently,
 
 ## Project status
 
-This repository is in its initial solution-structure phase. The .NET projects target .NET 10 and intentionally avoid business logic, UI, dependency injection, plugin systems, and broad abstractions until the core PNG alpha workflow is proven.
+Basic features are now working:
+
+- CLI version
+- Core library
+- Web version
+
+Next steps:
+
+- Desktop application
+- Copy paste workflow support
+- Smart thresholding
+
+## Web version
+The web version of Snaptiq is available here:
+
+https://artsyvista.com/snaptiq
 
 ## Repository layout
 
@@ -21,14 +36,6 @@ web/
   src/            TypeScript Snaptiq engine, embeddable widget, and demo page.
   test/           Vitest coverage for the TypeScript engine.
 ```
-
-## Current focus
-
-The current focus is the solution structure only:
-
-1. Keep the Snaptiq solution buildable.
-2. Keep project references in place for future implementation.
-3. Defer PNG alpha business logic until the behavior is defined.
 
 ## Build
 
