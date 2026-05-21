@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Snaptiq.Cli/Snaptiq.Cli.csproj" />
     <ProjectReference Include="../Snaptiq.Core/Snaptiq.Core.csproj" />
   </ItemGroup>
 </Project>
